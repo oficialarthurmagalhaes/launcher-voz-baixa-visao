@@ -1,0 +1,7 @@
+# segredos e arquivos gerados
+*.jks
+*.keystore
+senha*.txt
+.env*
+*.apk
+*.idsig
