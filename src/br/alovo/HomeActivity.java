@@ -135,6 +135,12 @@ public class HomeActivity extends Activity {
         } else if (tipo == Comando.Tipo.ABRIR_FOTOS) {
             Voz.falar(this, "Fotos");
             ok = Acoes.abrirFotos(this);
+        } else if (tipo == Comando.Tipo.ABRIR_CONFIGURACOES) {
+            Voz.falar(this, "Configurações do celular");
+            ok = Acoes.abrirConfiguracoes(this);
+        } else if (tipo == Comando.Tipo.ABRIR_AJUSTES) {
+            Voz.falar(this, "Ajustes do Alô Vô");
+            startActivity(new Intent(this, ConfigActivity.class));
         }
         if (!ok) {
             Voz.falar(this, "Não consegui abrir.");
@@ -286,6 +292,37 @@ public class HomeActivity extends Activity {
                 || t == Comando.Tipo.VIDEO_WHATSAPP || t == Comando.Tipo.CONVERSA_WHATSAPP;
     }
 
+    private static boolean precisaWhatsApp(Comando.Tipo t) {
+        return t == Comando.Tipo.LIGAR_WHATSAPP || t == Comando.Tipo.VIDEO_WHATSAPP
+                || t == Comando.Tipo.CONVERSA_WHATSAPP;
+    }
+
+    /** Evita perguntar "qual deles?" quando só um tem WhatsApp. */
+    private List<Contato> soComWhatsApp(List<Contato> l) {
+        if (l.size() < 2) {
+            return l;
+        }
+        List<Contato> com = new ArrayList<Contato>();
+        for (Contato p : l) {
+            if (Acoes.temWhatsApp(getApplicationContext(), p)) {
+                com.add(p);
+            }
+        }
+        return com.isEmpty() ? l : com;
+    }
+
+    /** Nomes iguais: diz o final do número para dar para diferenciar. */
+    private static String rotulo(Contato p, List<Contato> todos) {
+        int iguais = 0;
+        for (Contato o : todos) {
+            if (o.nome.trim().equalsIgnoreCase(p.nome.trim())) {
+                iguais++;
+            }
+        }
+        String n = p.numero.replaceAll("[^0-9]", "");
+        return iguais < 2 || n.length() < 4 ? p.nome : p.nome + ", final " + n.substring(n.length() - 4);
+    }
+
     /** Lê a agenda fora da tela e escolhe a melhor hipótese do que foi dito. */
     private void entender(final ArrayList<String> frases) {
         if (frases == null || frases.isEmpty()) {
@@ -318,7 +355,7 @@ public class HomeActivity extends Activity {
                             }
                             continue;
                         }
-                        achados = l;
+                        achados = precisaWhatsApp(c.tipo) ? soComWhatsApp(l) : l;
                     }
                     escolhido = c;
                     break;
@@ -478,8 +515,9 @@ public class HomeActivity extends Activity {
         int n = Math.min(4, achados.size());
         for (int i = 0; i < n; i++) {
             final Contato p = achados.get(i);
-            nomes.append(p.nome).append(". ");
-            Estilo.Botao b = new Estilo.Botao(this, p.nome.toUpperCase(), 0,
+            final String rotulo = rotulo(p, achados);
+            nomes.append(rotulo.replaceAll("([0-9])", "$1 ")).append(". ");
+            Estilo.Botao b = new Estilo.Botao(this, rotulo.toUpperCase(), 0,
                     i % 2 == 0 ? Estilo.AZUL : Estilo.BRANCO, i % 2 == 0 ? Estilo.BRANCO : Estilo.PRETO);
             b.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {

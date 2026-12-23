@@ -86,8 +86,8 @@ public class Acoes {
      * Usa a linha que o próprio WhatsApp grava na agenda. A pessoa pode estar salva mais de uma
      * vez e só um dos contatos ter essa linha: por isso procura também pelo número.
      */
-    private static boolean abrirDado(Context ctx, Contato contato, String pacote, String mime) {
-        if (contato == null) return false;
+    private static long acharDado(Context ctx, Contato contato, String mime) {
+        if (contato == null) return -1;
         String fim = finalDoNumero(contato.numero);
         long id = -1;
         int melhor = 0;
@@ -109,13 +109,31 @@ public class Acoes {
                 }
             }
         } catch (Exception e) {
-            return false;
+            return -1;
         } finally {
             if (c != null) c.close();
         }
-        if (id < 0) return false;
-        Uri dado = Uri.parse("content://com.android.contacts/data/" + id);
-        if (mime.endsWith(".call")) return abrir(ctx, PonteActivity.criar(ctx, dado, mime, pacote));
+        return id;
+    }
+
+    private static Uri uriDado(long id) {
+        return id < 0 ? null : Uri.parse("content://com.android.contacts/data/" + id);
+    }
+
+    /** O WhatsApp conhece esta pessoa? */
+    public static boolean temWhatsApp(Context ctx, Contato contato) {
+        return acharDado(ctx, contato, "vnd.android.cursor.item/vnd.com.whatsapp.profile") >= 0
+                || acharDado(ctx, contato, "vnd.android.cursor.item/vnd.com.whatsapp.w4b.profile") >= 0;
+    }
+
+    private static boolean abrirDado(Context ctx, Contato contato, String pacote, String mime) {
+        Uri dado = uriDado(acharDado(ctx, contato, mime));
+        if (dado == null) return false;
+        if (mime.endsWith(".call")) {
+            String perfil = mime.replace(".voip.call", ".profile").replace(".video.call", ".profile");
+            return abrir(ctx, PonteActivity.criar(ctx, dado, mime, pacote,
+                    uriDado(acharDado(ctx, contato, perfil)), perfil));
+        }
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setDataAndType(dado, mime);
         i.setPackage(pacote);
@@ -176,6 +194,10 @@ public class Acoes {
         }
         return abrir(ctx, new Intent(Intent.ACTION_VIEW,
                 Uri.parse("https://m.youtube.com/results?search_query=" + Uri.encode(busca))));
+    }
+
+    public static boolean abrirConfiguracoes(Context ctx) {
+        return abrir(ctx, new Intent(android.provider.Settings.ACTION_SETTINGS));
     }
 
     public static boolean abrirCamera(Context ctx) {

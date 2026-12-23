@@ -60,6 +60,13 @@ public class Teste {
         cmd("chama uma ambulância", E, "192");
         cmd("emergência", E, "192");
         cmd("socorro", E, "192");
+        cmd("abrir configurações", Comando.Tipo.ABRIR_CONFIGURACOES, "");
+        cmd("abre as configurações do celular", Comando.Tipo.ABRIR_CONFIGURACOES, "");
+        cmd("configurações", Comando.Tipo.ABRIR_CONFIGURACOES, "");
+        cmd("abrir configuração", Comando.Tipo.ABRIR_CONFIGURACOES, "");
+        cmd("abrir o aplicativo de configurações", Comando.Tipo.ABRIR_CONFIGURACOES, "");
+        cmd("abrir ajustes", Comando.Tipo.ABRIR_AJUSTES, "");
+        cmd("ajustes do alô vô", Comando.Tipo.ABRIR_AJUSTES, "");
         cmd("ligar para Joaci via WhatsApp", Comando.Tipo.LIGAR_WHATSAPP, "joaci");
         cmd("ligar para Joaci pelo aplicativo WhatsApp", Comando.Tipo.LIGAR_WHATSAPP, "joaci");
         cmd("falar com o Joaci no WhatsApp", Comando.Tipo.LIGAR_WHATSAPP, "joaci");

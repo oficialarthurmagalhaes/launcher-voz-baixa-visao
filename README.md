@@ -4,10 +4,10 @@ Alô Vô é uma tela inicial de Android, em português, para idosos com baixa vi
 
 > Primeira versão: comandos e busca de contatos têm testes automáticos. Telas, voz e chamadas ainda precisam ser testadas em aparelhos reais.
 
-- **FALAR**: "ligar para a Maria", "ligar para o João pelo WhatsApp", "que horas são", "quem me ligou", "ler mensagens", "tocar Roberto Carlos no YouTube"
+- **FALAR**: "ligar para a Maria", "ligar para o João pelo WhatsApp", "que horas são", "quem me ligou", "ler mensagens", "abrir configurações", "tocar Roberto Carlos no YouTube"
 - **Cinco botões gigantes**, que falam o próprio nome: Telefone, WhatsApp, YouTube, Câmera e Fotos
 - **Anuncia em voz alta quem está ligando**, no telefone e no WhatsApp, com botões enormes de atender e desligar
-- **Ajustes** para quem cuida: segure a hora por 3 segundos
+- **Ajustes** para quem cuida: segure a hora por 3 segundos ou diga "ajustes"
 
 Java puro, sem bibliotecas. Android 8 ou mais novo. O app não pede acesso à internet; o reconhecimento de fala é feito pelo serviço de voz do celular.
 

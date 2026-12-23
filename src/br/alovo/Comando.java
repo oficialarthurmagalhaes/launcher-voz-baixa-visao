@@ -10,7 +10,7 @@ public class Comando {
     public enum Tipo {
         LIGAR, LIGAR_WHATSAPP, VIDEO_WHATSAPP, CONVERSA_WHATSAPP, DISCAR, EMERGENCIA,
         ABRIR_TELEFONE, ABRIR_WHATSAPP, ABRIR_YOUTUBE, BUSCAR_YOUTUBE, ABRIR_CAMERA,
-        ABRIR_FOTOS, HORAS, BATERIA, QUEM_LIGOU, LER_MENSAGENS, AJUDA, CANCELAR, DESCONHECIDO
+        ABRIR_FOTOS, ABRIR_CONFIGURACOES, ABRIR_AJUSTES, HORAS, BATERIA, QUEM_LIGOU, LER_MENSAGENS, AJUDA, CANCELAR, DESCONHECIDO
     }
 
     public final Tipo tipo;
@@ -52,6 +52,16 @@ public class Comando {
             return novo(Tipo.CANCELAR, "");
         if (f.matches("(ajuda|ajudar|me ajuda|o que (voce )?(faz|sabe fazer)|o que (eu )?posso (falar|dizer)|como funciona)"))
             return novo(Tipo.AJUDA, "");
+        // configurações = do celular; ajustes = do próprio Alô Vô
+        if (f.matches("(((abrir|abre|abra|entrar|entra|ir|vai|mostrar|mostra|acessar|acessa)( (em|no|na|nos|nas|para|pra))?) )?"
+                + "((o|a|os|as) )?((app|aplicativo|tela|menu) (de|das|dos) )?"
+                + "(ajuste|ajustes|((configuracao|configuracoes) (do|desse|deste) (alo vo|alo|app|aplicativo|launcher)))"
+                + "( (do|desse|deste) (alo vo|alo|app|aplicativo|launcher))?"))
+            return novo(Tipo.ABRIR_AJUSTES, "");
+        if (f.matches("(((abrir|abre|abra|entrar|entra|ir|vai|mostrar|mostra|acessar|acessa)( (em|no|na|nos|nas|para|pra))?) )?"
+                + "((o|a|os|as) )?((app|aplicativo|tela|menu) (de|das|dos) )?(configuracao|configuracoes|configurar|definicoes)"
+                + "( (do|deste|desse) (celular|telefone|aparelho|android|sistema))?"))
+            return novo(Tipo.ABRIR_CONFIGURACOES, "");
         if (f.matches("((me )?(diz|fala|ver|saber) )?(as )?(que )?horas?( sao| e| sao agora)?")
                 || f.matches("(que hora e|que horas tem)"))
             return novo(Tipo.HORAS, "");

@@ -58,6 +58,9 @@ public class ConfigActivity extends Activity {
     private void montar() {
         corpo.removeAllViews();
         texto("AJUSTES DO ALÔ VÔ", 22);
+        texto("Para voltar aqui: segure a hora por 3 segundos ou toque em FALAR e diga \"ajustes\". "
+                + "Para as configurações do celular, diga \"abrir configurações\".", 18);
+        botao("Configurações do Android", abrir(new Intent(Settings.ACTION_SETTINGS)));
 
         boolean permitido = true;
         for (String p : PERMISSOES) {
@@ -134,8 +137,6 @@ public class ConfigActivity extends Activity {
             }
         });
 
-        texto("Para voltar aqui: na tela inicial, segure a hora por 3 segundos.", 18);
-        botao("Configurações do Android", abrir(new Intent(Settings.ACTION_SETTINGS)));
         botao("Fechar", new View.OnClickListener() {
             public void onClick(View v) {
                 finish();
