@@ -114,8 +114,10 @@ public class Acoes {
             if (c != null) c.close();
         }
         if (id < 0) return false;
+        Uri dado = Uri.parse("content://com.android.contacts/data/" + id);
+        if (mime.endsWith(".call")) return abrir(ctx, PonteActivity.criar(ctx, dado, mime, pacote));
         Intent i = new Intent(Intent.ACTION_VIEW);
-        i.setDataAndType(Uri.parse("content://com.android.contacts/data/" + id), mime);
+        i.setDataAndType(dado, mime);
         i.setPackage(pacote);
         return abrir(ctx, i);
     }
