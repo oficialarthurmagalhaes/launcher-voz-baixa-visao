@@ -39,6 +39,7 @@ public class Estilo {
         private Drawable icone;
         private String texto;
         private boolean emPe;
+        private boolean iconeReal; // ícone colorido do próprio aplicativo
 
         public Botao(Context c, String texto, int iconeRes, int corFundo, int corTexto) {
             super(c);
@@ -57,6 +58,15 @@ public class Estilo {
         /** Ícone em cima do texto (botão FALAR). */
         public Botao emPe() {
             emPe = true;
+            return this;
+        }
+
+        /** Troca o desenho pelo ícone do aplicativo instalado; null mantém o desenho. */
+        public Botao comIcone(Drawable d) {
+            if (d != null) {
+                icone = d;
+                iconeReal = true;
+            }
             return this;
         }
 
@@ -98,12 +108,14 @@ public class Estilo {
             float largura = w - 2 * margem;
             float altura = h - margem;
             if (icone != null) {
-                icone.setTint(tinta.getColor());
+                if (!iconeReal) {
+                    icone.setTint(tinta.getColor());
+                }
                 if (emPe) {
                     lado = h * 0.55f;
                     altura = h - lado - margem;
                 } else {
-                    lado = Math.min(h * 0.6f, w * 0.17f);
+                    lado = Math.min(h * (iconeReal ? 0.8f : 0.6f), w * (iconeReal ? 0.2f : 0.17f));
                     largura -= lado + margem;
                 }
             }
@@ -166,6 +178,16 @@ public class Estilo {
         }
 
         private void desenharIcone(Canvas tela, float x, float y, float lado) {
+            if (iconeReal) {
+                // placa atrás do ícone: verde sobre verde não some
+                tinta.setColor(isPressed() ? BRANCO : corTexto);
+                area.set(x, y, x + lado, y + lado);
+                tela.drawRoundRect(area, lado * 0.24f, lado * 0.24f, tinta);
+                float borda = lado * 0.07f;
+                x += borda;
+                y += borda;
+                lado -= 2 * borda;
+            }
             icone.setBounds((int) x, (int) y, (int) (x + lado), (int) (y + lado));
             icone.draw(tela);
         }

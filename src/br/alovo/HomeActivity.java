@@ -107,7 +107,7 @@ public class HomeActivity extends Activity {
     }
 
     private void botao(LinearLayout tela, String nome, int icone, int fundo, int cor, final Comando.Tipo tipo) {
-        Estilo.Botao b = new Estilo.Botao(this, nome, icone, fundo, cor);
+        Estilo.Botao b = new Estilo.Botao(this, nome, icone, fundo, cor).comIcone(Acoes.icone(this, tipo));
         b.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 pararDeOuvir();

@@ -52,7 +52,14 @@ public class Agenda {
         } finally {
             if (c != null) c.close();
         }
-        List<Contato> lista = new ArrayList<Contato>(pessoas.values());
+        List<Contato> lista = new ArrayList<Contato>();
+        Set<String> vistos = new LinkedHashSet<String>();
+        for (Contato p : pessoas.values()) {
+            // contato salvo duas vezes: mesmo nome e mesmos 8 últimos algarismos
+            String n = p.numero.replaceAll("[^0-9]", "");
+            if (n.length() > 8) n = n.substring(n.length() - 8);
+            if (vistos.add(p.nome.trim().toLowerCase(new Locale("pt", "BR")) + "|" + n)) lista.add(p);
+        }
         final Collator ordem = Collator.getInstance(new Locale("pt", "BR"));
         Collections.sort(lista, new Comparator<Contato>() {
             @Override

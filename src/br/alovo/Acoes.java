@@ -4,18 +4,61 @@ import android.app.SearchManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.provider.ContactsContract;
 import android.provider.MediaStore;
+import android.telecom.TelecomManager;
 import java.util.Calendar;
+import java.util.List;
 
 /** Abre os aplicativos. Retorna false se não conseguiu; quem chama é que fala. */
 public class Acoes {
 
     private static final String[] WHATS = {"com.whatsapp", "com.whatsapp.w4b"};
     private static final String[] YOUTUBE = {"com.google.android.youtube", "com.google.android.apps.youtube.mango"};
+
+    private static final String[] FOTOS = {"com.miui.gallery", "com.google.android.apps.photos",
+            "com.google.android.apps.photosgo"};
+
+    /** Ícone do aplicativo instalado que o botão abre; null se não achar. */
+    public static Drawable icone(Context ctx, Comando.Tipo tipo) {
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            if (tipo == Comando.Tipo.ABRIR_WHATSAPP) return iconeDe(pm, WHATS);
+            if (tipo == Comando.Tipo.ABRIR_YOUTUBE) return iconeDe(pm, YOUTUBE);
+            if (tipo == Comando.Tipo.ABRIR_FOTOS) return iconeDe(pm, FOTOS);
+            if (tipo == Comando.Tipo.ABRIR_TELEFONE) {
+                TelecomManager tm = (TelecomManager) ctx.getSystemService(Context.TELECOM_SERVICE);
+                return iconeDe(pm, new String[]{tm.getDefaultDialerPackage()});
+            }
+            if (tipo == Comando.Tipo.ABRIR_CAMERA) {
+                List<ResolveInfo> cameras = pm.queryIntentActivities(
+                        new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA), 0);
+                if (!cameras.isEmpty()) return cameras.get(0).loadIcon(pm);
+            }
+        } catch (Exception e) {
+            // fica o desenho padrão
+        }
+        return null;
+    }
+
+    private static Drawable iconeDe(PackageManager pm, String[] pacotes) {
+        for (String pacote : pacotes) {
+            try {
+                if (pacote != null && pm.getLaunchIntentForPackage(pacote) != null) {
+                    return pm.getApplicationIcon(pacote);
+                }
+            } catch (PackageManager.NameNotFoundException e) {
+                // tenta o próximo
+            }
+        }
+        return null;
+    }
 
     public static boolean ligar(Context ctx, String numero) {
         if (numero == null || numero.length() == 0) return false;
@@ -87,9 +130,10 @@ public class Acoes {
     }
 
     public static boolean abrirFotos(Context ctx) {
+        for (String pacote : FOTOS) {
+            if (abrirPacote(ctx, pacote)) return true;
+        }
         if (abrir(ctx, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY))) return true;
-        if (abrirPacote(ctx, "com.miui.gallery") || abrirPacote(ctx, "com.google.android.apps.photos")
-                || abrirPacote(ctx, "com.google.android.apps.photosgo")) return true;
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setType("image/*");
         return abrir(ctx, i);

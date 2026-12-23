@@ -90,17 +90,10 @@ public class TelefoneActivity extends Activity {
                 finish();
             }
         });
-        Estilo.Botao sos = new Estilo.Botao(this, "EMERGÊNCIA 192", 0, Estilo.VERMELHO, Estilo.BRANCO);
-        sos.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                confirmarEmergencia();
-            }
-        });
         int m = Estilo.dp(this, 4);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
         p.setMargins(m, m, m, m);
         barra.addView(voltar, p);
-        barra.addView(sos, p);
         tela.addView(barra, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Estilo.dp(this, 110)));
         return tela;
@@ -183,6 +176,11 @@ public class TelefoneActivity extends Activity {
 
     private void acao(LinearLayout tela, String nome, int icone, int cor, final Comando.Tipo tipo) {
         Estilo.Botao b = new Estilo.Botao(this, nome, icone, cor, Estilo.BRANCO);
+        if (tipo == Comando.Tipo.LIGAR) {
+            b.comIcone(Acoes.icone(this, Comando.Tipo.ABRIR_TELEFONE));
+        } else if (tipo == Comando.Tipo.LIGAR_WHATSAPP) {
+            b.comIcone(Acoes.icone(this, Comando.Tipo.ABRIR_WHATSAPP));
+        }
         b.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 chamar(tipo);
@@ -220,35 +218,6 @@ public class TelefoneActivity extends Activity {
                 }
             }
         });
-    }
-
-    private void confirmarEmergencia() {
-        naLista = false;
-        LinearLayout tela = Estilo.tela(this);
-        Estilo.por(tela, new Estilo.Botao(this, "CHAMAR AMBULÂNCIA?", 0, Estilo.PRETO, Estilo.BRANCO), 1)
-                .setClickable(false);
-        Estilo.Botao sim = new Estilo.Botao(this, "SIM, 192", 0, Estilo.VERMELHO, Estilo.BRANCO);
-        sim.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                voltar();
-                if (Acoes.emergencia(TelefoneActivity.this, "192")) {
-                    Voz.falar(TelefoneActivity.this, "Toque no botão verde para ligar");
-                } else {
-                    Voz.falar(TelefoneActivity.this, "Não consegui abrir o telefone.");
-                }
-            }
-        });
-        Estilo.por(tela, sim, 1.2f);
-        Estilo.Botao nao = new Estilo.Botao(this, "NÃO", 0, Estilo.AMARELO, Estilo.PRETO);
-        nao.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Voz.falar(TelefoneActivity.this, "Cancelado");
-                voltar();
-            }
-        });
-        Estilo.por(tela, nao, 1.2f);
-        setContentView(tela);
-        Voz.falar(this, "Chamar a ambulância? Para sim, toque no vermelho, no meio. Para não, toque embaixo.");
     }
 
     private void voltar() {
