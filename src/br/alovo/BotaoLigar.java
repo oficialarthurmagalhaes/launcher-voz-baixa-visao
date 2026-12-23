@@ -23,7 +23,8 @@ public final class BotaoLigar {
             + "|call_video_btn|conversation_video_call_btn)";
     private static final String MENU_ID = "(call_btn|menuitem_conversations_call|menuitem_call|conversation_call_btn"
             + "|call_menu_btn|action_call)";
-    private static final String VOZ = "((fazer |iniciar )?(ligacao|chamada) de (voz|audio)|(start )?(voice|audio) call|voz|voice)";
+    private static final String VOZ = "((fazer |iniciar )?(ligacao|chamada) de (voz|audio)|(start )?(voice|audio) call|voz|voice"
+            + "|(ligar|ligacao|chamada) (pelo|no|do|via) whatsapp|whatsapp call)";
     private static final String VIDEO = "((fazer |iniciar )?(ligacao|chamada) de video|(start )?video call|video)";
     private static final String MENU = "(ligar|ligacao|ligacoes|chamada|chamadas|call|calls)";
     private static final String CONFIRMA = "(ligar|iniciar|iniciar ligacao|ligar agora|call|start call|start)";
@@ -53,7 +54,7 @@ public final class BotaoLigar {
             String id = sufixo(no.id);
             String r = rotulo(no);
             if (id.matches(video ? VIDEO_ID : VOZ_ID) || r.matches(video ? VIDEO : VOZ)) return i;
-            if (menu == ESPERAR && (id.matches(MENU_ID) || r.matches(MENU))) menu = i;
+            if (menu == ESPERAR && (id.matches(MENU_ID) || r.matches(MENU) || abreMenu(no))) menu = i;
         }
         return menu;
     }
@@ -61,17 +62,41 @@ public final class BotaoLigar {
     /** Depois do primeiro toque: opção do menu ou confirmação. */
     public static int confirmar(List<No> nos, boolean video, int altura) {
         int confirma = ESPERAR;
+        int barra = fimDaBarra(nos, altura);
         for (int i = 0; i < nos.size(); i++) {
             No no = nos.get(i);
-            if (no.naLista || !no.clicavel) continue;
-            // na janela da conversa, o topo é o botão que já foi tocado
-            if (no.janelaPrincipal && no.meioY <= altura / 5) continue;
+            if (no.naLista) continue;
+            // na barra do alto está o botão que já foi tocado; o menu abre logo abaixo dela
+            if (no.janelaPrincipal && no.meioY <= barra) continue;
             String r = rotulo(no);
             if (r.matches(video ? VIDEO : VOZ)) return i;
-            if (confirma == ESPERAR && r.matches(CONFIRMA)
+            if (confirma == ESPERAR && no.clicavel && r.matches(CONFIRMA)
                     && (!no.janelaPrincipal || sufixo(no.id).equals("button1"))) confirma = i;
         }
         return confirma;
+    }
+
+    /** Descrições como "Opções de ligação" ou "Ligar para a empresa". */
+    private static boolean abreMenu(No no) {
+        if (sufixo(no.id).startsWith("conversation_contact")) return false;
+        String d = " " + limpar(no.descricao) + " ";
+        return d.matches(".* (ligar|ligacao|ligacoes|chamada|chamadas|call|calls) .*")
+                && !d.matches(".* (video|link|grupo|group) .*");
+    }
+
+    /** Até onde vai a barra do alto: pelo nome da pessoa ou, sem ele, uma medida segura. */
+    private static int fimDaBarra(List<No> nos, int altura) {
+        for (No no : nos) {
+            if (no.janelaPrincipal && sufixo(no.id).equals("conversation_contact_name")) {
+                return no.meioY + altura / 22;
+            }
+        }
+        return altura / 11;
+    }
+
+    /** É uma opção de ligação? Usado só para anotar o que havia na tela se falhar. */
+    public static boolean falaDeLigacao(No no) {
+        return (" " + rotulo(no) + " ").matches(".* (ligar|ligacao|chamada|call|voz|voice) .*");
     }
 
     private static String rotulo(No no) {

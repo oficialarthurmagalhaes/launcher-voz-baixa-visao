@@ -33,6 +33,7 @@ public class ToqueWhatsApp extends AccessibilityService {
     private boolean viuConversa;
     private boolean viuPessoa;
     private String topo = "";
+    private String menu = "";
 
     /** Ligado nos ajustes do Android e funcionando agora. */
     static boolean pronto() {
@@ -57,6 +58,7 @@ public class ToqueWhatsApp extends AccessibilityService {
         t.viuConversa = false;
         t.viuPessoa = false;
         t.topo = "";
+        t.menu = "";
         t.armado = SystemClock.elapsedRealtime();
         MAO.postDelayed(t.passo, 900);
     }
@@ -100,7 +102,7 @@ public class ToqueWhatsApp extends AccessibilityService {
             Rect r = new Rect();
             j.getBoundsInScreen(r);
             boolean principal = r.width() >= largura * 0.9 && r.height() >= altura * 0.7;
-            juntar(raiz, nos, origem, principal, false, false, 0);
+            juntar(raiz, nos, origem, principal, false, false, 0, altura);
         }
         if (nos.isEmpty()) return;
         int i;
@@ -110,6 +112,7 @@ public class ToqueWhatsApp extends AccessibilityService {
             viuPessoa = true;
             i = BotaoLigar.noTopo(nos, video, altura);
         } else {
+            anotarMenu(nos);
             i = BotaoLigar.confirmar(nos, video, altura);
         }
         if (i == BotaoLigar.ESPERAR) return;
@@ -125,13 +128,16 @@ public class ToqueWhatsApp extends AccessibilityService {
     }
 
     private static void juntar(AccessibilityNodeInfo n, List<BotaoLigar.No> nos, List<AccessibilityNodeInfo> origem,
-            boolean principal, boolean naLista, boolean clicavelAcima, int nivel) {
+            boolean principal, boolean naLista, boolean clicavelAcima, int nivel, int alturaTela) {
         if (n == null || nivel > 40 || nos.size() > 1500) return;
         String id = n.getViewIdResourceName() == null ? "" : n.getViewIdResourceName();
         String classe = n.getClassName() == null ? "" : n.getClassName().toString();
-        // na conversa, tudo que rola é mensagem; em menus, a lista tem as opções
+        // na conversa, a lista alta é a das mensagens; a do menu de ligação é baixa
+        Rect r = new Rect();
+        n.getBoundsInScreen(r);
+        boolean alta = r.height() > alturaTela * 0.35;
         if (principal && (id.endsWith("/list") || id.endsWith("/messages_list") || id.endsWith("/conversation_listview")
-                || classe.endsWith("ListView") || classe.endsWith("RecyclerView"))) {
+                || (alta && (classe.endsWith("ListView") || classe.endsWith("RecyclerView"))))) {
             naLista = true;
         }
         if (naLista) return; // não lê as mensagens
@@ -141,8 +147,6 @@ public class ToqueWhatsApp extends AccessibilityService {
             no.id = id;
             no.texto = n.getText() == null ? "" : n.getText().toString();
             no.descricao = n.getContentDescription() == null ? "" : n.getContentDescription().toString();
-            Rect r = new Rect();
-            n.getBoundsInScreen(r);
             no.meioY = r.centerY();
             no.clicavel = clicavel;
             no.janelaPrincipal = principal;
@@ -150,13 +154,15 @@ public class ToqueWhatsApp extends AccessibilityService {
             origem.add(n);
         }
         for (int i = 0; i < n.getChildCount(); i++) {
-            juntar(n.getChild(i), nos, origem, principal, false, clicavel, nivel + 1);
+            juntar(n.getChild(i), nos, origem, principal, false, clicavel, nivel + 1, alturaTela);
         }
     }
 
     private static boolean tocar(AccessibilityNodeInfo n) {
         for (int i = 0; n != null && i < 8; i++) {
-            if (n.isClickable() && n.isEnabled()) return n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            // itens de menu às vezes aceitam o toque sem se dizer clicáveis
+            if ((n.isClickable() || n.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK))
+                    && n.isEnabled() && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
             n = n.getParent();
         }
         return false;
@@ -175,12 +181,25 @@ public class ToqueWhatsApp extends AccessibilityService {
         if (b.length() > 0) topo = b.toString();
     }
 
+    /** Só as opções que falam de ligação. */
+    private void anotarMenu(List<BotaoLigar.No> nos) {
+        StringBuilder b = new StringBuilder();
+        for (BotaoLigar.No no : nos) {
+            if (BotaoLigar.falaDeLigacao(no) && b.length() < 400) {
+                b.append("[").append(no.texto).append(" | ").append(no.descricao).append(" | ").append(no.meioY)
+                        .append(no.janelaPrincipal ? " | conversa" : " | menu")
+                        .append(no.clicavel ? "] " : " | fixo] ");
+            }
+        }
+        if (b.length() > 0) menu = b.toString();
+    }
+
     private void falhou() {
         String motivo = !viuConversa ? "a conversa não abriu"
                 : !viuPessoa ? "o nome no alto da conversa não bateu com o contato"
                 : toques == 0 ? "não achei o botão de ligar"
                 : "toquei no botão, mas a ligação não começou";
-        guardar("Falhou: " + motivo + ". Toques: " + toques + ". Botões: " + topo);
+        guardar("Falhou: " + motivo + ". Toques: " + toques + ". Botões: " + topo + (menu.length() > 0 ? " Menu: " + menu : ""));
         parar();
         Voz.falar(this, "A ligação não começou, porque " + motivo + ".");
     }

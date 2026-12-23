@@ -32,6 +32,21 @@ public class TesteToque {
         ver("não repete o topo", BotaoLigar.confirmar(antiga, false, H), -1);
         ver("microfone de áudio não é ligação", BotaoLigar.confirmar(Arrays.asList(no("voice_note_btn", "", "Mensagem de voz", 2500, true, true)), false, H), -1);
         ver("encerrar não é confirmar", BotaoLigar.confirmar(Arrays.asList(no("end_call_button", "", "Encerrar ligação", 2400, true, true)), false, H), -1);
+        // medidas do print de uma conta comercial (menu logo abaixo da barra)
+        int A = 2576;
+        No tit = no("conversation_contact_name", "Arthur Magalhães BUSINESS", "", 167, true, true);
+        No tel = no("", "", "Opções de ligação", 195, true, true);
+        for (boolean junto : new boolean[]{true, false}) {
+            for (boolean clica : new boolean[]{true, false}) {
+                List<No> m = Arrays.asList(tit, tel, no("title", "Ligação de voz", "", 368, clica, junto),
+                        no("title", "Ligação de vídeo", "", 535, clica, junto), no("title", "Enviar link de ligação", "", 735, clica, junto));
+                ver("comercial: voz " + junto + clica, BotaoLigar.confirmar(m, false, A), 2);
+                ver("comercial: vídeo " + junto + clica, BotaoLigar.confirmar(m, true, A), 3);
+            }
+        }
+        ver("comercial: abre o menu", BotaoLigar.noTopo(Arrays.asList(tit, tel, mais), false, A), 1);
+        ver("nome com 'call' não é botão", BotaoLigar.noTopo(Arrays.asList(no("conversation_contact", "", "Call Center", 195, true, true)), false, A), -1);
+        ver("link não é ligação", BotaoLigar.confirmar(Arrays.asList(tit, no("", "Enviar link de ligação", "", 735, true, false)), false, A), -1);
         System.out.println(ok + "/" + total + " passaram"); if (ok != total) System.exit(1);
     }
 }
