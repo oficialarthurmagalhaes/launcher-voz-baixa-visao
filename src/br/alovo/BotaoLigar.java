@@ -59,6 +59,23 @@ public final class BotaoLigar {
         return menu;
     }
 
+    /**
+     * Janela "Ligar para Fulano?" do WhatsApp, que pode vir antes de qualquer toque.
+     * Só responde se o nome ou o número da pergunta for o da pessoa pedida.
+     */
+    public static int pergunta(List<No> nos, String nome, String numero, boolean video, int altura) {
+        String n = limpar(nome);
+        String fim = fim(numero);
+        for (No no : nos) {
+            String t = limpar(no.texto);
+            if (no.naLista || !t.matches("(ligar para|call) .+")) continue;
+            boolean certa = (n.length() > 0 && (t.equals("ligar para " + n) || t.equals("call " + n)))
+                    || (fim.length() == 8 && fim.equals(fim(no.texto)));
+            if (certa) return confirmar(nos, video, altura);
+        }
+        return ESPERAR;
+    }
+
     /** Depois do primeiro toque: opção do menu ou confirmação. */
     public static int confirmar(List<No> nos, boolean video, int altura) {
         int confirma = ESPERAR;

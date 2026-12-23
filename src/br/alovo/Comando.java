@@ -119,7 +119,7 @@ public class Comando {
         String alvo = tirar(orig, "\\b(pelo|pela|no|na|do|por|de|em|via|com|usando)( (o|aplicativo|app))* " + WHATS + "\\b");
         alvo = tirar(alvo, "\\b" + WHATS + "\\b");
         alvo = tirar(alvo, "\\b(video chamada|videochamada|chamada de video|chamada de vídeo|chamada de voz|chamada de vidio)\\b");
-        alvo = tirar(alvo, "\\b(por|de|em) (video|vídeo)\\b");
+        alvo = tirar(alvo, "\\b(por|de|em|com) (video|vídeo)\\b");
         if (mensagem) {
             alvo = tirar(alvo, "^(mandar|manda|mande|enviar|envia|envie|escrever|escreve|escreva|abrir|abre|fazer|faz)\\b");
             alvo = tirar(alvo, "^(um|uma|a)\\b");

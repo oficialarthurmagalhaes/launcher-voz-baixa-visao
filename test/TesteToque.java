@@ -47,6 +47,18 @@ public class TesteToque {
         ver("comercial: abre o menu", BotaoLigar.noTopo(Arrays.asList(tit, tel, mais), false, A), 1);
         ver("nome com 'call' não é botão", BotaoLigar.noTopo(Arrays.asList(no("conversation_contact", "", "Call Center", 195, true, true)), false, A), -1);
         ver("link não é ligação", BotaoLigar.confirmar(Arrays.asList(tit, no("", "Enviar link de ligação", "", 735, true, false)), false, A), -1);
+        // janela "Ligar para ...?" do print de vídeo, com número fictício
+        for (boolean p : new boolean[]{true, false}) {
+            List<No> d = Arrays.asList(no("", "Ligar para +55 63 0000-0001?", "", 860, false, p),
+                    no("", "Deseja iniciar ligação de vídeo?", "", 981, false, p),
+                    no("button2", "Cancelar", "", 1149, true, p), no("button1", "Ligação de vídeo", "", 1149, true, p));
+            ver("pergunta de vídeo " + p, BotaoLigar.pergunta(d, "Maria", "5563900000001", true, 1999), 3);
+            ver("pergunta de outra pessoa " + p, BotaoLigar.pergunta(d, "Maria", "5563900000002", true, 1999), -1);
+            ver("vídeo quando pediram voz " + p, BotaoLigar.pergunta(d, "Maria", "5563900000001", false, 1999), -1);
+            ver("depois do primeiro toque " + p, BotaoLigar.confirmar(d, true, 1999), 3);
+        }
+        ver("pergunta pelo nome", BotaoLigar.pergunta(Arrays.asList(no("", "Ligar para Maria?", "", 860, false, false),
+                no("", "Cancelar", "", 1149, true, false), no("", "Ligar", "", 1149, true, false)), "Maria", "", false, 1999), 2);
         System.out.println(ok + "/" + total + " passaram"); if (ok != total) System.exit(1);
     }
 }

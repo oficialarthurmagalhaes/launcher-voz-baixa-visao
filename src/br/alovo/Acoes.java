@@ -82,12 +82,13 @@ public class Acoes {
             Uri dado = uriDado(acharDado(ctx, contato, MIME + pacote + (video ? ".video.call" : ".voip.call")));
             if (dado == null) continue;
             String numero = numeroWhatsApp(ctx, contato, pacote);
-            if (ToqueWhatsApp.pronto() && numero != null && !emChamada(ctx)) {
+            if (ToqueWhatsApp.ligadoNosAjustes(ctx) && numero != null && !emChamada(ctx)) {
                 if (abrirConversa(ctx, pacote, numero, true)) {
-                    ToqueWhatsApp.armar(contato.nome, numero, video);
+                    ToqueWhatsApp.armar(ctx.getApplicationContext(), contato.nome, numero, video);
                     return true;
                 }
             }
+            ToqueWhatsApp.guardar(ctx, "Pedido direto ao WhatsApp, sem o toque automático (passo 10 desligado).");
             if (abrir(ctx, PonteActivity.criar(ctx, dado, MIME + pacote + (video ? ".video.call" : ".voip.call"),
                     pacote, numero == null ? null : linkConversa(numero)))) return true;
         }

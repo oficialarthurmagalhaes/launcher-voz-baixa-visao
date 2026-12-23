@@ -60,6 +60,8 @@ public class Teste {
         cmd("chama uma ambulância", E, "192");
         cmd("emergência", E, "192");
         cmd("socorro", E, "192");
+        cmd("ligar para Maria com vídeo", Comando.Tipo.VIDEO_WHATSAPP, "maria");
+        cmd("ligar para Maria de vídeo", Comando.Tipo.VIDEO_WHATSAPP, "maria");
         cmd("abrir configurações", Comando.Tipo.ABRIR_CONFIGURACOES, "");
         cmd("abre as configurações do celular", Comando.Tipo.ABRIR_CONFIGURACOES, "");
         cmd("configurações", Comando.Tipo.ABRIR_CONFIGURACOES, "");

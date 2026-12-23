@@ -23,6 +23,7 @@ public class ToqueWhatsApp extends AccessibilityService {
     private static final long PRAZO = 15000;
     private static final Handler MAO = new Handler(Looper.getMainLooper());
     private static ToqueWhatsApp servico;
+    private static String[] esperando; // pedido feito antes de o serviço ligar
 
     private String nome;
     private String numero;
@@ -46,9 +47,22 @@ public class ToqueWhatsApp extends AccessibilityService {
         return s != null && (s.contains(eu.flattenToString()) || s.contains(eu.flattenToShortString()));
     }
 
-    static void armar(String nome, String numero, boolean video) {
+    static void armar(final Context app, String nome, String numero, boolean video) {
         ToqueWhatsApp t = servico;
-        if (t == null) return;
+        if (t == null) {
+            // o Android ainda está religando a permissão (comum logo depois de atualizar)
+            final String[] p = {nome, numero, video ? "v" : ""};
+            esperando = p;
+            MAO.postDelayed(new Runnable() {
+                public void run() {
+                    if (esperando != p) return;
+                    esperando = null;
+                    guardar(app, "Falhou: a permissão de acessibilidade está ligada, mas parada.");
+                    Voz.falar(app, "A ajuda para ligar está parada. Nos ajustes, desligue e ligue de novo.");
+                }
+            }, 6000);
+            return;
+        }
         t.parar();
         t.nome = nome;
         t.numero = numero;
@@ -73,7 +87,7 @@ public class ToqueWhatsApp extends AccessibilityService {
             if (armado == 0) return;
             long agora = SystemClock.elapsedRealtime();
             if (Acoes.emChamada(ToqueWhatsApp.this)) {
-                guardar("Funcionou: a ligação começou.");
+                guardar(ToqueWhatsApp.this, "Funcionou: a ligação começou.");
                 parar();
                 return;
             }
@@ -91,7 +105,7 @@ public class ToqueWhatsApp extends AccessibilityService {
     };
 
     private void olhar(long agora) {
-        if (toques >= 3 || agora - ultimoToque < 900) return;
+        if (toques >= 5 || agora - ultimoToque < 900) return;
         List<BotaoLigar.No> nos = new ArrayList<BotaoLigar.No>();
         List<AccessibilityNodeInfo> origem = new ArrayList<AccessibilityNodeInfo>();
         int altura = getResources().getDisplayMetrics().heightPixels;
@@ -108,9 +122,13 @@ public class ToqueWhatsApp extends AccessibilityService {
         int i;
         if (toques == 0) {
             anotarTopo(nos, altura);
-            if (!BotaoLigar.conversaCerta(nos, nome, numero)) return;
+            i = BotaoLigar.pergunta(nos, nome, numero, video, altura);
+            if (i == BotaoLigar.ESPERAR) {
+                if (!BotaoLigar.conversaCerta(nos, nome, numero)) return;
+                i = BotaoLigar.noTopo(nos, video, altura);
+            }
+            viuConversa = true;
             viuPessoa = true;
-            i = BotaoLigar.noTopo(nos, video, altura);
         } else {
             anotarMenu(nos);
             i = BotaoLigar.confirmar(nos, video, altura);
@@ -199,13 +217,13 @@ public class ToqueWhatsApp extends AccessibilityService {
                 : !viuPessoa ? "o nome no alto da conversa não bateu com o contato"
                 : toques == 0 ? "não achei o botão de ligar"
                 : "toquei no botão, mas a ligação não começou";
-        guardar("Falhou: " + motivo + ". Toques: " + toques + ". Botões: " + topo + (menu.length() > 0 ? " Menu: " + menu : ""));
+        guardar(this, "Falhou: " + motivo + ". Toques: " + toques + ". Botões: " + topo + (menu.length() > 0 ? " Menu: " + menu : ""));
         parar();
         Voz.falar(this, "A ligação não começou, porque " + motivo + ".");
     }
 
-    private void guardar(String s) {
-        getSharedPreferences("config", MODE_PRIVATE).edit().putString("toque", s).apply();
+    static void guardar(Context c, String s) {
+        c.getSharedPreferences("config", MODE_PRIVATE).edit().putString("toque", s).apply();
     }
 
     static String ultimaTentativa(Context c) {
@@ -215,6 +233,9 @@ public class ToqueWhatsApp extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         servico = this;
+        String[] p = esperando;
+        esperando = null;
+        if (p != null) armar(getApplicationContext(), p[0], p[1], p[2].length() > 0);
     }
 
     @Override
