@@ -71,15 +71,74 @@ public class Acoes {
         return abrir(ctx, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", numero, null)));
     }
 
+    private static final String MIME = "vnd.android.cursor.item/vnd.";
+
+    /**
+     * Com a permissão de acessibilidade: abre a conversa pelo número e toca no botão de ligar.
+     * Sem ela: pede a chamada pela linha da agenda, que alguns celulares ignoram.
+     */
     public static boolean ligarWhatsApp(Context ctx, Contato contato, boolean video) {
-        String tipo = video ? "video.call" : "voip.call";
-        return abrirDado(ctx, contato, "com.whatsapp", "vnd.android.cursor.item/vnd.com.whatsapp." + tipo)
-                || abrirDado(ctx, contato, "com.whatsapp.w4b", "vnd.android.cursor.item/vnd.com.whatsapp.w4b." + tipo);
+        for (String pacote : WHATS) {
+            Uri dado = uriDado(acharDado(ctx, contato, MIME + pacote + (video ? ".video.call" : ".voip.call")));
+            if (dado == null) continue;
+            String numero = numeroWhatsApp(ctx, contato, pacote);
+            if (ToqueWhatsApp.pronto() && numero != null && !emChamada(ctx)) {
+                if (abrirConversa(ctx, pacote, numero, true)) {
+                    ToqueWhatsApp.armar(contato.nome, numero, video);
+                    return true;
+                }
+            }
+            if (abrir(ctx, PonteActivity.criar(ctx, dado, MIME + pacote + (video ? ".video.call" : ".voip.call"),
+                    pacote, numero == null ? null : linkConversa(numero)))) return true;
+        }
+        return false;
     }
 
     public static boolean conversaWhatsApp(Context ctx, Contato contato) {
-        return abrirDado(ctx, contato, "com.whatsapp", "vnd.android.cursor.item/vnd.com.whatsapp.profile")
-                || abrirDado(ctx, contato, "com.whatsapp.w4b", "vnd.android.cursor.item/vnd.com.whatsapp.w4b.profile");
+        for (String pacote : WHATS) {
+            if (acharDado(ctx, contato, MIME + pacote + ".profile") < 0) continue;
+            String numero = numeroWhatsApp(ctx, contato, pacote);
+            if (numero != null && abrirConversa(ctx, pacote, numero, false)) return true;
+        }
+        return false;
+    }
+
+    private static Uri linkConversa(String numero) {
+        return Uri.parse("whatsapp://send?phone=" + numero);
+    }
+
+    /** doZero fecha a conversa que estava aberta, para nunca tocar em ligar na pessoa errada. */
+    private static boolean abrirConversa(Context ctx, String pacote, String numero, boolean doZero) {
+        Intent i = new Intent(Intent.ACTION_VIEW, linkConversa(numero));
+        i.setPackage(pacote);
+        if (doZero) i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        return abrir(ctx, i);
+    }
+
+    /** Número com código do país, só algarismos: do WhatsApp se der, senão o da agenda com 55. */
+    private static String numeroWhatsApp(Context ctx, Contato contato, String pacote) {
+        long id = acharDado(ctx, contato, MIME + pacote + ".profile");
+        Cursor c = null;
+        try {
+            c = id < 0 ? null : ctx.getContentResolver().query(ContactsContract.Data.CONTENT_URI,
+                    new String[]{ContactsContract.Data.DATA1, ContactsContract.Data.DATA3},
+                    ContactsContract.Data._ID + "=?", new String[]{String.valueOf(id)}, null);
+            if (c != null && c.moveToFirst()) {
+                String jid = c.getString(0);
+                if (jid != null && jid.endsWith("@s.whatsapp.net")) return jid.replaceAll("[^0-9]", "");
+                String n = c.getString(1) == null ? "" : c.getString(1).replaceAll("[^0-9]", "");
+                if (n.length() >= 12 && n.length() <= 15) return n;
+            }
+        } catch (Exception e) {
+            // usa o número da agenda
+        } finally {
+            if (c != null) c.close();
+        }
+        String n = contato.numero.replaceAll("[^0-9]", "");
+        if (contato.numero.trim().startsWith("+")) return n;
+        n = n.replaceFirst("^0+", "");
+        if (n.length() == 10 || n.length() == 11) return "55" + n;
+        return n.length() >= 12 ? n : null;
     }
 
     /**
@@ -124,20 +183,6 @@ public class Acoes {
     public static boolean temWhatsApp(Context ctx, Contato contato) {
         return acharDado(ctx, contato, "vnd.android.cursor.item/vnd.com.whatsapp.profile") >= 0
                 || acharDado(ctx, contato, "vnd.android.cursor.item/vnd.com.whatsapp.w4b.profile") >= 0;
-    }
-
-    private static boolean abrirDado(Context ctx, Contato contato, String pacote, String mime) {
-        Uri dado = uriDado(acharDado(ctx, contato, mime));
-        if (dado == null) return false;
-        if (mime.endsWith(".call")) {
-            String perfil = mime.replace(".voip.call", ".profile").replace(".video.call", ".profile");
-            return abrir(ctx, PonteActivity.criar(ctx, dado, mime, pacote,
-                    uriDado(acharDado(ctx, contato, perfil)), perfil));
-        }
-        Intent i = new Intent(Intent.ACTION_VIEW);
-        i.setDataAndType(dado, mime);
-        i.setPackage(pacote);
-        return abrir(ctx, i);
     }
 
     /** 8 últimos algarismos: ignora +55, DDD e o nono dígito */

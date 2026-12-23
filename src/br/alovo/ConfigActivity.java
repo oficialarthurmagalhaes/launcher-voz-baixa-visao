@@ -130,7 +130,20 @@ public class ConfigActivity extends Activity {
                 : "Nenhum contato pronto. Nas configurações do Android, em Apps > WhatsApp > Permissões, "
                 + "libere Contatos. Depois abra o WhatsApp, toque em nova conversa e atualize a lista.");
 
-        passo(null, "10. Testar o anúncio", "Ouça como o celular vai dizer quem está ligando.");
+        passo(ToqueWhatsApp.ligadoNosAjustes(this) && ToqueWhatsApp.pronto(), "10. Ajuda para ligar pelo WhatsApp",
+                "Alguns celulares não deixam o app ligar direto. Com esta permissão de acessibilidade, o Alô Vô "
+                + "abre a conversa e toca no botão de ligar por você. Ela é forte: permite ler e tocar na tela. "
+                + "O Alô Vô só usa no WhatsApp, por até 15 segundos depois do pedido.\n"
+                + "Em Acessibilidade, procure \"Apps baixados\" e ligue \"Alô Vô: ligar pelo WhatsApp\". "
+                + "Se estiver bloqueado: Informações do app > \u22ee > Permitir configurações restritas.");
+        botao("Abrir acessibilidade", abrir(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        botaoInfo();
+        String tentativa = ToqueWhatsApp.ultimaTentativa(this);
+        if (tentativa != null) {
+            texto("Última ligação pelo WhatsApp: " + tentativa, 16);
+        }
+
+        passo(null, "11. Testar o anúncio", "Ouça como o celular vai dizer quem está ligando.");
         botao("Testar anúncio", new View.OnClickListener() {
             public void onClick(View v) {
                 Anunciador.testar(ConfigActivity.this);

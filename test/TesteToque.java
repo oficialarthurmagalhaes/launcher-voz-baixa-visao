@@ -1,0 +1,37 @@
+import br.alovo.BotaoLigar;
+import br.alovo.BotaoLigar.No;
+import java.util.*;
+
+public class TesteToque {
+    static int ok, total;
+    static No no(String id, String t, String d, int y, boolean clica, boolean principal) {
+        No n = new No(); n.id = id.isEmpty() ? "" : "com.whatsapp:id/" + id; n.texto = t; n.descricao = d;
+        n.meioY = y; n.clicavel = clica; n.janelaPrincipal = principal; return n;
+    }
+    static void ver(String nome, Object a, Object b) {
+        total++; if (a.equals(b)) ok++; else System.out.println("FALHOU " + nome + ": " + a + " != " + b);
+    }
+    public static void main(String[] a) {
+        int H = 2712;
+        No voltar = no("back", "", "Voltar", 200, true, true), titulo = no("conversation_contact_name", "Alcione Barros", "", 200, true, true);
+        No voz = no("", "", "Ligação de voz", 200, true, true), vid = no("", "", "Ligação de vídeo", 200, true, true);
+        No menu = no("", "", "Ligar", 200, true, true), mais = no("", "", "Mais opções", 200, true, true);
+        List<No> antiga = Arrays.asList(voltar, titulo, vid, voz, mais);
+        ver("pessoa certa", BotaoLigar.conversaCerta(antiga, "alcione barros ", "x"), true);
+        ver("outra pessoa", BotaoLigar.conversaCerta(antiga, "Alcione", "63 90000-5438"), false);
+        ver("pelo número", BotaoLigar.conversaCerta(Arrays.asList(no("conversation_contact_name", "+55 63 0000-5438", "", 200, true, true)), "Zé", "63900005438"), true);
+        ver("nome fora do título", BotaoLigar.conversaCerta(Arrays.asList(no("outro", "Alcione Barros", "", 900, true, true)), "Alcione Barros", ""), false);
+        ver("voz", BotaoLigar.noTopo(antiga, false, H), 3);
+        ver("video", BotaoLigar.noTopo(antiga, true, H), 2);
+        ver("menu", BotaoLigar.noTopo(Arrays.asList(voltar, titulo, menu, mais), false, H), 2);
+        ver("só vídeo não serve para voz", BotaoLigar.noTopo(Arrays.asList(voltar, titulo, vid), false, H), -1);
+        ver("por id", BotaoLigar.noTopo(Arrays.asList(no("voice_call_btn", "", "", 200, true, true)), false, H), 0);
+        No cancelar = no("", "Cancelar", "", 1500, true, false), ligar = no("", "Ligar", "", 1500, true, false);
+        ver("confirmação", BotaoLigar.confirmar(Arrays.asList(voz, cancelar, ligar), false, H), 2);
+        ver("opção do menu", BotaoLigar.confirmar(Arrays.asList(menu, no("", "Vídeo", "", 500, true, false), no("", "Voz", "", 400, true, false)), false, H), 2);
+        ver("não repete o topo", BotaoLigar.confirmar(antiga, false, H), -1);
+        ver("microfone de áudio não é ligação", BotaoLigar.confirmar(Arrays.asList(no("voice_note_btn", "", "Mensagem de voz", 2500, true, true)), false, H), -1);
+        ver("encerrar não é confirmar", BotaoLigar.confirmar(Arrays.asList(no("end_call_button", "", "Encerrar ligação", 2400, true, true)), false, H), -1);
+        System.out.println(ok + "/" + total + " passaram"); if (ok != total) System.exit(1);
+    }
+}

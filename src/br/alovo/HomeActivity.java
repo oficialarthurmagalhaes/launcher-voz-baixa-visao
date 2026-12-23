@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -31,6 +32,7 @@ public class HomeActivity extends Activity {
     private Estilo.Botao falar;
     private SpeechRecognizer ouvido;
     private boolean ouvindo;
+    private int repeticoes;     // o serviço de voz às vezes falha ao começar
     private boolean naFrente;
     private boolean escolhendo; // mostrando a espera ou a lista de nomes
     private int vez;            // muda a cada cancelamento: ações antigas são ignoradas
@@ -166,6 +168,7 @@ public class HomeActivity extends Activity {
         Voz.falarEDepois(this, "Pode falar", new Runnable() {
             public void run() {
                 if (minha == vez && naFrente) {
+                    repeticoes = 0;
                     ouvir();
                 }
             }
@@ -201,21 +204,39 @@ public class HomeActivity extends Activity {
 
     private class Escuta implements RecognitionListener {
         private final int minha;
+        private final long inicio = SystemClock.elapsedRealtime();
+        private boolean falou;
+        private boolean acabou;
 
         Escuta(int minha) {
             this.minha = minha;
         }
 
         public void onResults(Bundle r) {
-            if (minha != vez || !ouvindo) {
+            if (minha != vez || !ouvindo || acabou) {
                 return;
             }
+            acabou = true;
             pararDeOuvir();
             entender(r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION));
         }
 
         public void onError(int erro) {
-            if (minha != vez || !ouvindo) {
+            if (minha != vez || !ouvindo || acabou) {
+                return;
+            }
+            acabou = true;
+            // erro antes de a pessoa falar: tenta de novo sem incomodar
+            if (!falou && repeticoes < 3 && SystemClock.elapsedRealtime() - inicio < 1500
+                    && erro != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                repeticoes++;
+                relogio.postDelayed(new Runnable() {
+                    public void run() {
+                        if (minha == vez && ouvindo && naFrente) {
+                            ouvir();
+                        }
+                    }
+                }, 400);
                 return;
             }
             pararDeOuvir();
@@ -233,6 +254,7 @@ public class HomeActivity extends Activity {
         }
 
         public void onBeginningOfSpeech() {
+            falou = true;
         }
 
         public void onRmsChanged(float v) {

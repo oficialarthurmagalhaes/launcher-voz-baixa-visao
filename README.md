@@ -26,10 +26,13 @@ A senha da chave vem da variável `ALOVO_SENHA` ou do arquivo `senha-chave.txt`,
 
 O app lê contatos, histórico de chamadas e notificações do WhatsApp só para falar em voz alta e fazer ligações. Ele não tem permissão de internet e não envia nada.
 
+A ajuda para ligar pelo WhatsApp é opcional e usa a permissão de acessibilidade, que é forte: permite ler e tocar na tela. O app só olha janelas do WhatsApp, por até 15 segundos depois de um pedido de ligação, não lê a lista de mensagens e só toca em ligar se o nome ou o número no alto da conversa for o da pessoa pedida. Veja `ToqueWhatsApp.java` e `BotaoLigar.java`.
+
 ## Testes
 
 ```bash
 mkdir -p /tmp/t && javac -encoding UTF-8 -d /tmp/t src/br/alovo/{Comando,Contato,Buscador}.java test/Teste.java && java -cp /tmp/t Teste
+javac -encoding UTF-8 -d /tmp/t -cp /tmp/t src/br/alovo/BotaoLigar.java test/TesteToque.java && java -cp /tmp/t TesteToque
 ```
 
 Os testes cobrem os comandos de voz e a busca de contatos. Telas e chamadas precisam ser testadas no aparelho.

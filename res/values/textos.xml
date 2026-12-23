@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toque_nome">Alô Vô: ligar pelo WhatsApp</string>
+    <string name="toque_descricao">Toca no botão de ligar do WhatsApp quando você pede uma ligação ao Alô Vô. Só age no WhatsApp, por até 15 segundos depois do pedido, e só na conversa da pessoa pedida. Fora disso, não lê a tela.</string>
+</resources>

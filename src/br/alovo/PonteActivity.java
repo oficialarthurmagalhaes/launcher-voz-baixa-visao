@@ -25,13 +25,12 @@ public class PonteActivity extends Activity {
     private boolean repetindo;
     private long inicio;
 
-    static Intent criar(Context c, Uri dado, String mime, String pacote, Uri conversa, String mimeConversa) {
+    static Intent criar(Context c, Uri dado, String mime, String pacote, Uri conversa) {
         Intent i = new Intent(c, PonteActivity.class);
         i.setDataAndType(dado, mime);
         i.putExtra("pacote", pacote);
         if (conversa != null) {
             i.putExtra("conversa", conversa.toString());
-            i.putExtra("mimeConversa", mimeConversa);
         }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         return i;
@@ -91,7 +90,7 @@ public class PonteActivity extends Activity {
         String conversa = getIntent().getStringExtra("conversa");
         if (conversa != null) {
             Intent c = new Intent(Intent.ACTION_VIEW);
-            c.setDataAndType(Uri.parse(conversa), getIntent().getStringExtra("mimeConversa"));
+            c.setData(Uri.parse(conversa));
             c.setPackage(getIntent().getStringExtra("pacote"));
             pedir(this, c, true);
         }
@@ -126,7 +125,8 @@ public class PonteActivity extends Activity {
 
     private static void conferir(Context app) {
         if (!Acoes.emChamada(app) && !Anunciador.ativo()) {
-            Voz.falar(app, "O WhatsApp não começou a ligação.");
+            Voz.falar(app, ToqueWhatsApp.pronto() ? "O WhatsApp não começou a ligação."
+                    : "O WhatsApp não começou a ligação. Falta ligar a ajuda para ligações nos ajustes.");
         }
     }
 }
