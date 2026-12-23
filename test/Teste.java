@@ -60,6 +60,9 @@ public class Teste {
         cmd("chama uma ambulância", E, "192");
         cmd("emergência", E, "192");
         cmd("socorro", E, "192");
+        cmd("ligar para Joaci via WhatsApp", Comando.Tipo.LIGAR_WHATSAPP, "joaci");
+        cmd("ligar para Joaci pelo aplicativo WhatsApp", Comando.Tipo.LIGAR_WHATSAPP, "joaci");
+        cmd("falar com o Joaci no WhatsApp", Comando.Tipo.LIGAR_WHATSAPP, "joaci");
         cmd("ligar para a Socorro", Comando.Tipo.LIGAR, "socorro");
         cmd("chamar socorro", E, "192");
         cmd("ligar para a polícia", E, "190");

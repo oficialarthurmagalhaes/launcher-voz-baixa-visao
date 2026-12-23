@@ -210,11 +210,15 @@ public class TelefoneActivity extends Activity {
                     return;
                 }
                 mostrarPessoa();
+                boolean ocupado = tipo != Comando.Tipo.LIGAR && Acoes.emChamada(TelefoneActivity.this);
                 boolean ok = tipo == Comando.Tipo.LIGAR
                         ? Acoes.ligar(TelefoneActivity.this, c.numero)
                         : Acoes.ligarWhatsApp(TelefoneActivity.this, c, tipo == Comando.Tipo.VIDEO_WHATSAPP);
                 if (!ok) {
-                    Voz.falar(TelefoneActivity.this, "Não consegui ligar.");
+                    Voz.falar(TelefoneActivity.this, tipo == Comando.Tipo.LIGAR ? "Não consegui ligar."
+                            : "Não achei o WhatsApp de " + c.nome);
+                } else if (ocupado) {
+                    Voz.falar(TelefoneActivity.this, "Já tem outra ligação aberta. Desligue e tente de novo.");
                 }
             }
         });

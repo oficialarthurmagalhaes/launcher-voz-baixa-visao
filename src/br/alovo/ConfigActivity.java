@@ -121,7 +121,13 @@ public class ConfigActivity extends Activity {
                 + "Senão ele pergunta qual usar a cada ligação.");
         botao("Configurações do Android", abrir(new Intent(Settings.ACTION_SETTINGS)));
 
-        passo(null, "9. Testar o anúncio", "Ouça como o celular vai dizer quem está ligando.");
+        int zap = Acoes.contatosNoWhatsApp(this);
+        passo(zap > 0, "9. Ligar pelo WhatsApp", zap > 0
+                ? zap + " contatos prontos para ligar pelo WhatsApp."
+                : "Nenhum contato pronto. Nas configurações do Android, em Apps > WhatsApp > Permissões, "
+                + "libere Contatos. Depois abra o WhatsApp, toque em nova conversa e atualize a lista.");
+
+        passo(null, "10. Testar o anúncio", "Ouça como o celular vai dizer quem está ligando.");
         botao("Testar anúncio", new View.OnClickListener() {
             public void onClick(View v) {
                 Anunciador.testar(ConfigActivity.this);

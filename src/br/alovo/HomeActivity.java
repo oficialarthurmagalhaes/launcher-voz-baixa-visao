@@ -431,6 +431,7 @@ public class HomeActivity extends Activity {
         esperar(frase, frase, new Runnable() {
             public void run() {
                 boolean ok;
+                boolean ocupado = t != Comando.Tipo.LIGAR && Acoes.emChamada(HomeActivity.this);
                 if (t == Comando.Tipo.LIGAR) {
                     ok = Acoes.ligar(HomeActivity.this, p.numero);
                 } else if (t == Comando.Tipo.CONVERSA_WHATSAPP) {
@@ -439,7 +440,10 @@ public class HomeActivity extends Activity {
                     ok = Acoes.ligarWhatsApp(HomeActivity.this, p, t == Comando.Tipo.VIDEO_WHATSAPP);
                 }
                 if (!ok) {
-                    Voz.falar(HomeActivity.this, "Não consegui completar.");
+                    Voz.falar(HomeActivity.this, t == Comando.Tipo.LIGAR ? "Não consegui ligar."
+                            : "Não achei o WhatsApp de " + p.nome);
+                } else if (ocupado) {
+                    Voz.falar(HomeActivity.this, "Já tem outra ligação aberta. Desligue e tente de novo.");
                 }
             }
         });

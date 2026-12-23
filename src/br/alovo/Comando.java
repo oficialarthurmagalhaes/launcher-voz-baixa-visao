@@ -106,7 +106,7 @@ public class Comando {
         boolean ligar = f.matches("^" + VERBO_LIGAR + "\\b.*") || f.matches(".*\\b(ligacao|chamada|videochamada)\\b.*");
 
         // o que sobra é o nome
-        String alvo = tirar(orig, "\\b(pelo|pela|no|na|do|por|de|em) " + WHATS + "\\b");
+        String alvo = tirar(orig, "\\b(pelo|pela|no|na|do|por|de|em|via|com|usando)( (o|aplicativo|app))* " + WHATS + "\\b");
         alvo = tirar(alvo, "\\b" + WHATS + "\\b");
         alvo = tirar(alvo, "\\b(video chamada|videochamada|chamada de video|chamada de vídeo|chamada de voz|chamada de vidio)\\b");
         alvo = tirar(alvo, "\\b(por|de|em) (video|vídeo)\\b");

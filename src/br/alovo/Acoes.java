@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.graphics.drawable.Drawable;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.provider.ContactsContract;
@@ -81,17 +82,32 @@ public class Acoes {
                 || abrirDado(ctx, contato, "com.whatsapp.w4b", "vnd.android.cursor.item/vnd.com.whatsapp.w4b.profile");
     }
 
-    /** usa a linha que o próprio WhatsApp grava na agenda */
+    /**
+     * Usa a linha que o próprio WhatsApp grava na agenda. A pessoa pode estar salva mais de uma
+     * vez e só um dos contatos ter essa linha: por isso procura também pelo número.
+     */
     private static boolean abrirDado(Context ctx, Contato contato, String pacote, String mime) {
         if (contato == null) return false;
+        String fim = finalDoNumero(contato.numero);
         long id = -1;
+        int melhor = 0;
         Cursor c = null;
         try {
             c = ctx.getContentResolver().query(ContactsContract.Data.CONTENT_URI,
-                    new String[]{ContactsContract.Data._ID},
-                    ContactsContract.Data.CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=?",
-                    new String[]{String.valueOf(contato.id), mime}, null);
-            if (c != null && c.moveToFirst()) id = c.getLong(0);
+                    new String[]{ContactsContract.Data._ID, ContactsContract.Data.CONTACT_ID,
+                            ContactsContract.Data.DATA1, ContactsContract.Data.DATA3},
+                    ContactsContract.Data.MIMETYPE + "=?", new String[]{mime}, null);
+            while (c != null && c.moveToNext()) {
+                int nota = c.getLong(1) == contato.id ? 1 : 0;
+                if (fim.length() == 8 && (fim.equals(finalDoNumero(c.getString(2)))
+                        || fim.equals(finalDoNumero(c.getString(3))))) {
+                    nota += 2;
+                }
+                if (nota > melhor) {
+                    melhor = nota;
+                    id = c.getLong(0);
+                }
+            }
         } catch (Exception e) {
             return false;
         } finally {
@@ -102,6 +118,41 @@ public class Acoes {
         i.setDataAndType(Uri.parse("content://com.android.contacts/data/" + id), mime);
         i.setPackage(pacote);
         return abrir(ctx, i);
+    }
+
+    /** 8 últimos algarismos: ignora +55, DDD e o nono dígito */
+    private static String finalDoNumero(String s) {
+        if (s == null) return "";
+        int arroba = s.indexOf('@');
+        String n = (arroba >= 0 ? s.substring(0, arroba) : s).replaceAll("[^0-9]", "");
+        return n.length() > 8 ? n.substring(n.length() - 8) : n;
+    }
+
+    /** Quantos contatos o WhatsApp deixa chamar direto; -1 se não der para ler a agenda. */
+    public static int contatosNoWhatsApp(Context ctx) {
+        Cursor c = null;
+        try {
+            c = ctx.getContentResolver().query(ContactsContract.Data.CONTENT_URI,
+                    new String[]{ContactsContract.Data._ID},
+                    ContactsContract.Data.MIMETYPE + " IN (?,?)",
+                    new String[]{"vnd.android.cursor.item/vnd.com.whatsapp.voip.call",
+                            "vnd.android.cursor.item/vnd.com.whatsapp.w4b.voip.call"}, null);
+            return c == null ? -1 : c.getCount();
+        } catch (Exception e) {
+            return -1;
+        } finally {
+            if (c != null) c.close();
+        }
+    }
+
+    /** Já existe uma ligação aberta (de qualquer app)? O WhatsApp costuma recusar outra. */
+    public static boolean emChamada(Context ctx) {
+        try {
+            int modo = ((AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE)).getMode();
+            return modo == AudioManager.MODE_IN_CALL || modo == AudioManager.MODE_IN_COMMUNICATION;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public static boolean abrirWhatsApp(Context ctx) {
